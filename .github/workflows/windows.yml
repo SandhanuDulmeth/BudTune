@@ -93,6 +93,10 @@ jobs:
     outputs:
       tag: ${{ steps.release.outputs.tag }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.publish_signed == true && 'BudTune-Windows-signed-x64' || 'BudTune-Windows-x64' }}
@@ -114,8 +118,16 @@ jobs:
         run: |
           main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
           if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
-            echo 'A newer commit is on main. Skipping release publication for this build.'
-            exit 0
+            # Allow only the files ignored by the push trigger above.
+            git merge-base --is-ancestor "$GITHUB_SHA" "$main_sha"
+            git diff --quiet "$GITHUB_SHA" "$main_sha" -- . \
+              ':(exclude,top)index.html' ':(exclude,top)sitemap.xml' \
+              ':(exclude,top,glob)google*.html' ':(exclude,glob)**/*.md' \
+              ':(exclude,top,glob).github/ISSUE_TEMPLATE/**' || {
+                echo '::error::Newer build inputs on main. Skipping this release.'
+                exit 1
+              }
+            echo 'Only documentation changed on main. Publishing the tested commit.'
           fi
           tag="v0.3.$GITHUB_RUN_NUMBER"
           files=(BudTune.exe BudTune-Linux-x64.tar.gz BudTune-macOS-arm64.zip)
