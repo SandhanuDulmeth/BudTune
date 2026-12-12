@@ -10,7 +10,7 @@ Switch noise modes, tune the equalizer, and keep a different setup for every pai
 </p>
 
 <p align="center">
-  <a href="#download">Download</a> · <a href="#quick-start">Quick start</a> · <a href="#device-support">Device support</a> · <a href="#help-us-test">Help us test</a>
+  <a href="#download">Download</a> · <a href="https://sourceforge.net/projects/budtune/files/">SourceForge</a> · <a href="#quick-start">Quick start</a> · <a href="#device-support">Device support</a> · <a href="#help-us-test">Help us test</a>
 </p>
 
 ![BudTune overview showing battery levels, sound modes and the Rock EQ on a simulated Liberty 4 NC](docs/screenshots/overview.png)
@@ -23,7 +23,7 @@ Switch noise modes, tune the equalizer, and keep a different setup for every pai
 | Linux x64 | [BudTune-Linux-x64.tar.gz](https://github.com/SandhanuDulmeth/BudTune/releases/latest/download/BudTune-Linux-x64.tar.gz) | Ubuntu 24.04 preview |
 | macOS Apple Silicon | [BudTune-macOS-arm64.zip](https://github.com/SandhanuDulmeth/BudTune/releases/latest/download/BudTune-macOS-arm64.zip) | Ad-hoc signed preview, pending notarization |
 
-[All releases, corresponding source and SHA-256 checksums](https://github.com/SandhanuDulmeth/BudTune/releases). Screenshots show the current source build. Release downloads may be one build behind.
+[Download from SourceForge](https://sourceforge.net/projects/budtune/files/) · [GitHub releases, source and SHA-256 checksums](https://github.com/SandhanuDulmeth/BudTune/releases). Screenshots show the current source build. Release downloads may be one build behind.
 
 ## Quick start
 
