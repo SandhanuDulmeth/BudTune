@@ -96,6 +96,7 @@ export interface CategoryGroup {
 }
 
 export interface DeviceSnapshot {
+  demo: boolean;
   macAddress: string;
   model: string;
   modelName: string;

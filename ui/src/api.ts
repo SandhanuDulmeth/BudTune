@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { Output } from "./components/outputs";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   BluetoothDiscovery,
@@ -11,6 +12,10 @@ import type {
 } from "./types";
 
 export const api = {
+  audioOutputs: () => invoke<Output[] | null>("audio_outputs"),
+  setAudioOutput: (id: string, change: { volume?: number; muted?: boolean }) =>
+    invoke<Output>("set_audio_output", { id, volume: change.volume ?? null, muted: change.muted ?? null }),
+  importLegacy: (macAddress: string) => invoke<number>("import_legacy_profiles", { macAddress }),
   listDeviceModels: () => invoke<DeviceModelInfo[]>("list_device_models"),
   listPairedDevices: () => invoke<PairedDeviceInfo[]>("list_paired_devices"),
   listAvailableBluetooth: () => invoke<BluetoothDiscovery>("list_available_bluetooth_devices"),
@@ -28,6 +33,7 @@ export const api = {
     invoke<void>("unpair_device", { macAddress }),
   connectDevice: (macAddress: string) =>
     invoke<DeviceSnapshot>("connect_device", { macAddress }),
+  startDemo: () => invoke<DeviceSnapshot>("start_demo"),
   disconnectDevice: () => invoke<void>("disconnect_device"),
   getDeviceSnapshot: () => invoke<DeviceSnapshot | null>("get_device_snapshot"),
   setSettingValues: (updates: SettingUpdate[]) =>

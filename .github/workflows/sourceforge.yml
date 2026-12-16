@@ -1,0 +1,80 @@
+name: Verify SourceForge mirror
+on:
+  workflow_run:
+    workflows: ['Release Windows app']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: budtune-mirror-check
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: >-
+      github.ref == 'refs/heads/main' && github.repository == 'SandhanuDulmeth/BudTune' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      # The SourceForge release webhook copies the files. Never execute downloaded code.
+      - name: Match public downloads to GitHub release digests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > latest.json
+          tag=$(jq -er '.tag_name' latest.json)
+          [[ $tag =~ ^v0[.]3[.][0-9]+$ ]]
+          if [[ -n $RUN_NUMBER && $tag != "v0.3.$RUN_NUMBER" ]]; then
+            echo 'This run did not publish the current release.'
+            exit 0
+          fi
+          for file in BudTune.exe BudTune-Linux-x64.tar.gz BudTune-macOS-arm64.zip; do
+            digest=$(jq -er --arg name "$file" '.assets[] | select(.name == $name) | .digest' latest.json)
+            [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
+            for url in "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$file" \
+                       "https://downloads.sourceforge.net/project/budtune/$tag/$file"; do
+              echo "Checking $url"
+              for attempt in {1..20}; do
+                if curl -fsSL --proto '=https' --max-time 75 --max-filesize 104857600 -o asset "$url" &&
+                   echo "${digest#sha256:}  asset" | sha256sum -c -; then
+                  echo "Verified $url" >> "$GITHUB_STEP_SUMMARY"
+                  break
+                fi
+                if [[ $attempt == 20 ]]; then
+                  echo "::error::Missing or mismatched download at $url"
+                  exit 1
+                fi
+                sleep 25
+              done
+            done
+          done
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Set platform defaults for verified files
+        if: env.TAG != ''
+        shell: bash
+        env:
+          RELEASE_KEY: ${{ secrets.SOURCEFORGE_RELEASE_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -z $RELEASE_KEY ]]; then
+            echo '::warning::Mirror verified. Set SOURCEFORGE_RELEASE_API_KEY to automate platform defaults.'
+            exit 0
+          fi
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) == "$TAG" ]]
+          while read -r platform file; do
+            printf %s "$RELEASE_KEY" | curl -fsS --max-time 30 --retry 3 -X PUT -H 'Accept: application/json' \
+              --data-urlencode 'api_key@-' --data-urlencode "default=$platform" \
+              "https://sourceforge.net/projects/budtune/files/$TAG/$file" | \
+              jq -e --arg os "$platform" --arg file "$file" \
+                '(.error | not) and .result.name == $file and (.result.x_sf.default | split(",") | index($os) != null)'
+            echo "Default for $platform is $TAG/$file" >> "$GITHUB_STEP_SUMMARY"
+          done <<'FILES'
+          windows BudTune.exe
+          linux BudTune-Linux-x64.tar.gz
+          mac BudTune-macOS-arm64.zip
+          FILES

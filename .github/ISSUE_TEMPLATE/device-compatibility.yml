@@ -1,28 +1,52 @@
 name: Device compatibility
-description: Report a Bluetooth issue or request support for an earbud model
-title: '[Device]: '
+description: Share a successful test, report a problem or request a device driver
+title: '[Device] '
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping us test BudTune. Please remove personal names, Bluetooth addresses, serial numbers and account details from screenshots and logs.
+  - type: dropdown
+    id: result
+    attributes:
+      label: What would you like to report?
+      options:
+        - Controls worked
+        - Some controls worked
+        - Could not connect or use controls
+        - Request support for a device
+    validations:
+      required: true
   - type: input
     id: model
     attributes:
-      label: Marketing name and exact model code
-      placeholder: Soundcore R50i, A3949
+      label: Brand, model name and code
+      placeholder: Soundcore Liberty 4 NC, A3947
     validations:
       required: true
   - type: input
     id: firmware
     attributes:
-      label: Earbud firmware and BudTune version
+      label: Device firmware and BudTune release
   - type: input
     id: desktop
     attributes:
       label: OS, version, architecture and Bluetooth adapter
     validations:
       required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How did you use BudTune?
+      options:
+        - Soundcore device controls
+        - Windows audio outputs
+        - Both
+        - Device missing or not tested yet
   - type: textarea
     id: details
     attributes:
-      label: What did you try and what happened?
-      description: Include steps and expected behavior. Remove device addresses and serial numbers from logs.
+      label: What worked and what needs attention?
+      description: List the controls you tried. For problems, include steps, expected behavior and what happened. For new devices, describe the controls you need.
     validations:
       required: true
