@@ -6,10 +6,8 @@ release_dir=$2
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
 [[ "${SOURCEFORGE_USERNAME:?Set SOURCEFORGE_USERNAME}" =~ ^[a-zA-Z0-9_-]+$ ]]
 : "${SOURCEFORGE_SSH_KEY:?Set SOURCEFORGE_SSH_KEY}"
-: "${SOURCEFORGE_RELEASE_API_KEY:?Set SOURCEFORGE_RELEASE_API_KEY}"
 
 files=(BudTune.exe BudTune-Linux-x64.tar.gz BudTune-macOS-arm64.zip)
-platforms=(windows linux mac)
 for file in "${files[@]}"; do
   test -s "$release_dir/$file"
 done
@@ -34,7 +32,7 @@ cat > "$work_dir/README.md" <<EOF
 | Linux x64 | BudTune-Linux-x64.tar.gz |
 | macOS Apple Silicon | BudTune-macOS-arm64.zip |
 
-[Corresponding source and build instructions](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA)
+[Corresponding source and build instructions](https://github.com/$GITHUB_REPOSITORY/tree/$tag)
 
 [Release notes and checksums](https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag)
 EOF
@@ -50,27 +48,3 @@ put "$release_dir/BudTune-Linux-x64.tar.gz"
 put "$release_dir/BudTune-macOS-arm64.zip"
 put "$work_dir/README.md"
 EOF
-
-for index in "${!files[@]}"; do
-  file=${files[index]}
-  platform=${platforms[index]}
-  url="https://sourceforge.net/projects/budtune/files/$tag/$file"
-  for attempt in {1..8}; do
-    if response=$(curl --fail --silent --show-error --max-time 30 --request PUT \
-      --header 'Accept: application/json' \
-      --data-urlencode "default=$platform" \
-      --data-urlencode "api_key=$SOURCEFORGE_RELEASE_API_KEY" "$url") &&
-      jq -e --arg platform "$platform" --arg file "$file" \
-        '(.error | not) and .result.name == $file and
-         (.result.x_sf.default | split(",") | index($platform) != null)' \
-        <<< "$response" > /dev/null; then
-      echo "SourceForge default for $platform is $tag/$file."
-      break
-    fi
-    if [[ "$attempt" == 8 ]]; then
-      echo "Could not set the SourceForge default for $platform to $tag/$file." >&2
-      exit 1
-    fi
-    sleep 10
-  done
-done

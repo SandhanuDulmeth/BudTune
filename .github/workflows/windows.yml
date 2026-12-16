@@ -90,8 +90,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    outputs:
-      tag: ${{ steps.release.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -110,7 +108,6 @@ jobs:
           name: BudTune-macOS-arm64.zip
           path: release
       - name: Publish the desktop release
-        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISH_SIGNED: ${{ inputs.publish_signed == true }}
@@ -146,25 +143,3 @@ jobs:
           } > "$RUNNER_TEMP/budtune-release-notes.md"
           gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --latest \
             --target "$GITHUB_SHA" --title "BudTune $tag" --notes-file "$RUNNER_TEMP/budtune-release-notes.md"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-  sourceforge:
-    needs: publish
-    if: needs.publish.outputs.tag != '' && vars.SOURCEFORGE_USERNAME != ''
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Download the published binaries
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.publish.outputs.tag }}
-        run: |
-          gh release download "$RELEASE_TAG" --dir release \
-            --pattern BudTune.exe --pattern BudTune-Linux-x64.tar.gz --pattern BudTune-macOS-arm64.zip
-      - name: Mirror binaries and set per-platform downloads
-        env:
-          RELEASE_TAG: ${{ needs.publish.outputs.tag }}
-          SOURCEFORGE_USERNAME: ${{ vars.SOURCEFORGE_USERNAME }}
-          SOURCEFORGE_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
-          SOURCEFORGE_RELEASE_API_KEY: ${{ secrets.SOURCEFORGE_RELEASE_API_KEY }}
-        run: bash .github/scripts/mirror-sourceforge.sh "$RELEASE_TAG" release
